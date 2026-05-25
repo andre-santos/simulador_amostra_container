@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interativo: Por que o erro existe?</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 1000px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1, h2 { color: #003366; text-align: center; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        .panel {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .metric {
+            font-size: 24px;
+            font-weight: bold;
+            color: #008080;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        button {
+            background-color: #003366;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        button:hover { background-color: #002244; }
+        .explanation {
+            margin-top: 20px;
+            background-color: #e0f2f1;
+            padding: 15px;
+            border-left: 5px solid #008080;
+            border-radius: 4px;
+            font-size: 15px;
+        }
+        .ball-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .ball {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dentro { background-color: #008080; }
+        .atraso { background-color: #e53e3e; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Por que Estimativas Amostrais Sempre Têm Erro?</h1>
+    <p style="text-align: center; color: #64748b;">Imagine uma empresa de Comércio Exterior que monitora 1.000 contêineres. Sabemos o valor real, mas na prática, você só consegue checar uma amostra.</p>
+
+    <div class="grid">
+        <div class="panel">
+            <h2>1. População Real (O Parâmetro)</h2>
+            <p>Total de Contêineres: <strong>1.000</strong></p>
+            <p>Contêineres no prazo (<span style="color: #008080; font-weight: bold;">■</span>): <span id="pop-taxa">60%</span></p>
+            <div class="metric" style="color: #003366;">Parâmetro Real (μ) = 60%</div>
+            <p style="font-size: 12px; color: grey;">Janela visual da população (amostra visual de 200 itens):</p>
+            <div id="pop-visual" class="ball-container"></div>
+        </div>
+
+        <div class="panel">
+            <h2>2. Sua Pesquisa (A Estatística)</h2>
+            <div class="controls">
+                <label><strong>Tamanho da Amostra (n):</strong>
+                    <select id="sample-size" onchange="resetSim()">
+                        <option value="10">10 contêineres (Pequena)</option>
+                        <option value="50" selected>50 contêineres (Média)</option>
+                        <option value="250">250 contêineres (Grande)</option>
+                    </select>
+                </label>
+                <button onclick="coletarAmostra()">Sorteia / Coletar Amostra</button>
+            </div>
+            
+            <div id="resultado-amostra" style="margin-top: 20px; display: none;">
+                <p>Resultado da Amostra Atual (<span id="n-atual">0</span> itens):</p>
+                <div id="amostra-visual" class="ball-container" style="max-height: 60px;"></div>
+                <div class="metric">Estatística Amostral (x̄) = <span id="Amostra-taxa">0%</span></div>
+                <div id="erro-calculado" style="text-align: center; font-weight: bold; color: #e53e3e;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel" style="margin-top: 30px;">
+        <h2>Histórico de Tentativas: O Efeito do Acaso</h2>
+        <p style="font-size: 14px; text-align: center;">A linha preta é o parâmetro real (60%). Veja onde suas amostras caem:</p>
+        <canvas id="chartErros" height="100"></canvas>
+    </div>
+
+    <div class="explanation">
+        <h3>💡 Conclusão Pedagógica para a Aula:</h3>
+        <ul>
+            <li><strong>O Acaso dita a Amostra:</strong> Cada vez que você clica em "Coletar Amostra", o computador faz um sorteio honesto. Mesmo assim, os resultados variam. Essa variação é o <strong>Erro Amostral</strong>.</li>
+            <li><strong>A Margem de Erro é um Escudo:</strong> Como o administrador nunca sabe se pegou a amostra "de sorte" (ex: 64%) ou a "de azar" (ex: 54%), ele calcula uma <strong>margem de erro</strong> para garantir que o parâmetro real esteja dentro do intervalo.</li>
+            <li><strong>O Efeito do Tamanho (n):</strong> Mude o tamanho da amostra para 250 e colete várias vezes. Repare como os pontos no gráfico passam a ficar muito mais colados na linha real de 60%. Amostras maiores reduzem o erro, mas nunca o zeram!</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    // Configurações Iniciais da População (60% no prazo)
+    const totalPop = 1000;
+    const taxaReal = 0.60; 
+    let historicoAmostras = [];
+    let chart;
+
+    // Gerar visual da população (apenas para fins ilustrativos na tela)
+    const popVisual = document.getElementById('pop-visual');
+    for(let i=0; i<200; i++) {
+        const ball = document.createElement('div');
+        ball.className = 'ball ' + (Math.random() < taxaReal ? 'dentro' : 'atraso');
+        popVisual.appendChild(ball);
+    }
+
+    // Inicializar o Gráfico Chart.js
+    const ctx = document.getElementById('chartErros').getContext('2d');
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Resultado da Amostra (%)',
+                    data: [],
+                    borderColor: '#008080',
+                    backgroundColor: '#008080',
+                    pointRadius: 6,
+                    showLine: false
+                },
+                {
+                    label: 'Parâmetro Real (60%)',
+                    data: [],
+                    borderColor: '#334155',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    pointRadius: 0,
+                    type: 'line',
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            scales: {
+                y: { min: 0, max: 100 }
+            }
+        }
+    });
+
+    function resetSim() {
+        historicoAmostras = [];
+        chart.data.labels = [];
+        chart.data.datasets[0].data = [];
+        chart.data.datasets[1].data = [];
+        chart.update();
+        document.getElementById('resultado-amostra').style.display = 'none';
+    }
+
+    function coletarAmostra() {
+        const n = parseInt(document.getElementById('sample-size').value);
+        document.getElementById('resultado-amostra').style.display = 'block';
+        document.getElementById('n-atual').innerText = n;
+
+        // Simulação do Sorteio Aleatório
+        let noPrazo = 0;
+        const amostraVisual = document.getElementById('amostra-visual');
+        amostraVisual.innerHTML = ''; // Limpa anterior
+
+        for(let i=0; i<n; i++) {
+            const ball = document.createElement('div');
+            if(Math.random() < taxaReal) {
+                noPrazo++;
+                ball.className = 'ball dentro';
+            } else {
+                ball.className = 'ball atraso';
+            }
+            if(n <= 50) amostraVisual.appendChild(ball); // Só mostra bolinhas se for pequeno/médio
+        }
+        if(n > 50) amostraVisual.innerHTML = '<em>Amostra muito grande para exibir visualmente em esferas.</em>';
+
+        const percentualAmostra = (noPrazo / n) * 100;
+        const erroAbsoluto = percentualAmostra - (taxaReal * 100);
+
+        // Atualizar interface
+        document.getElementById('Amostra-taxa').innerText = percentualAmostra.toFixed(1) + '%';
+        
+        const erroTxt = document.getElementById('erro-calculado');
+        if(erroAbsoluto === 0) {
+            erroTxt.innerHTML = "Milagre! A amostra cravou o valor real! (Erro: 0%)";
+            erroTxt.style.color = "green";
+        } else {
+            erroTxt.innerHTML = `Erro desta amostra: ${erroAbsoluto > 0 ? '+' : ''}${erroAbsoluto.toFixed(1)}% em relação ao real`;
+            erroTxt.style.color = "#e53e3e";
+        }
+
+        // Atualizar Gráfico Histórico
+        historicoAmostras.push(percentualAmostra);
+        if(historicoAmostras.length > 15) historicoAmostras.shift(); // Mantém últimas 15
+
+        chart.data.labels = historicoAmostras.map((_, i) => `Amostra ${i+1}`);
+        chart.data.datasets[0].data = historicoAmostras;
+        chart.data.datasets[1].data = new Array(historicoAmostras.length).fill(taxaReal * 100);
+        chart.update();
+    }
+</script>
+</body>
+</html>
